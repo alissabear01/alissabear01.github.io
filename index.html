@@ -385,6 +385,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
 /* Visitor names, tool in hand, typed headlines, sparkles */
 .you i { position: absolute; left: -2px; top: 24px; width: 34px; height: 34px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; box-shadow: var(--shade); } .you i:empty { display: none; } .you i:not(:empty) + b { left: 36px; top: 23px; }
 .you i svg { position: static; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.face.later { opacity: 0; transition: none !important; } .ring { position: fixed; z-index: 44; border-radius: 50%; border: 0 solid var(--butter); background: color-mix(in srgb, var(--butter) 45%, #fff); pointer-events: none; }
 .mum > :not(h1, .face) { opacity: 0; transition: none !important; } .intro > *, .hello > * { transition: opacity .3s; }
 .caret { position: relative; } .caret::after { content: ''; position: absolute; left: 1px; bottom: .02em; width: 3px; height: .95em; background: var(--rose); border-radius: 2px; }
 .twinkle { position: absolute; z-index: 4; width: var(--w); height: var(--w); background: var(--c); pointer-events: none; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: twinkle 1.5s forwards ease-in-out; }
@@ -1282,6 +1283,19 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     all.forEach((e, i) => { const lean = (i % 2 ? 1 : -1) * (4 + i % 3 * 3) + 'deg'; const late = Math.min(i, 9) * 22 + 'ms'; e.style.setProperty('--lean', lean); e.style.setProperty('--late', late); picks[i].style.transitionDelay = late; e.classList.add('gone'); Object.assign(picks[i].style, { scale: .55, rotate: picks[i].turn + parseFloat(lean) + 'deg', opacity: 0 }); });
     await wait(260 + Math.min(all.length, 9) * 22, run);
   };
+  // On the home page she drags out the round frame first, then clicks the picture into it
+  const portrait = async (face, name, run) => {
+    const q = face.getBoundingClientRect(), x0 = q.left, y0 = q.top, gap = 7;
+    await glide(x0, y0, lim(Math.hypot(x0 - p.x, y0 - p.y) / 1.35, 240, 420), run); press();
+    const ring = put('ring'), d = outline(face); ring.style.borderWidth = q.width / face.offsetWidth * parseFloat(getComputedStyle(face).borderTopWidth) + 'px'; d.hidden = false; d.style.borderRadius = '50%';
+    const size = tag('small'), b = tag('b', '', name); if (x0 + 150 < innerWidth) b.append(size); d.append(b);
+    const grow = (x, y) => { const w = Math.max(0, x - x0), h = Math.max(0, y - y0); frame(ring, x0, y0, w, h); frame(d, x0 - gap, y0 - gap, w + gap * 2, h + gap * 2); size.textContent = `${Math.round(w)} × ${Math.round(h)}`; };
+    grow(x0, y0); await glide(x0 + q.width, y0 + q.height, 460, run, grow); grow(x0 + q.width, y0 + q.height);
+    await wait(120, run); await glide(x0 + q.width * .52, y0 + q.height * .58, 240, run); await wait(40, run); press();
+    face.classList.remove('later'); show(face); ring.style.transition = 'opacity .2s .22s'; ring.style.opacity = 0;
+    d.style.transition = 'opacity .35s .5s'; d.style.opacity = 0; setTimeout(() => { ring.remove(); d.remove(); }, 900);
+    await wait(160, run);
+  };
   // She goes to a spot, clicks, and the thing appears. Long pages share a click between a few things.
   const build = async run => {
     const all = blocks(); all.forEach(e => e.classList.add('wait'));
@@ -1294,6 +1308,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
       const last = clicks[clicks.length - 1];
       last && last[0] !== title && (last.length < each || /^(H1|A)$/.test(last[last.length - 1].tagName) && !big(e)) ? last.push(e) : clicks.push([e]);
     }
+    const face = title?.querySelector('.hello .face'); face?.classList.add('later');
     let count = 0;
     for (const group of clicks) {
       // She clicks where the title's first letter goes, and on the words themselves when it's just text
@@ -1310,6 +1325,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
           let on = true; typed.over.then(() => { on = false; });
           const follow = () => { if (!on || run.off) return; const c = typed.caret.getBoundingClientRect(); p.x += (c.right + 8 - p.x) * .16; p.y += (c.bottom + 4 - p.y) * .16; paintMe(); requestAnimationFrame(follow); }; follow();
           await typed.over; await wait(120, run);
+          if (face) await portrait(face, `${String(++count).padStart(2, '0')} · Me.png`, run);
         }
         if (group.length > 1) await wait(70, run);
       }
@@ -1319,8 +1335,8 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   const press = () => { tap(); me.classList.add('down'); setTimeout(() => me.classList.remove('down'), 150); };
   const tidy = () => {
     [...typing].forEach(f => f());
-    document.querySelectorAll('.marq, .pick').forEach(e => e.remove());
-    document.querySelectorAll('.wait, .gone').forEach(e => e.classList.remove('wait', 'gone'));
+    document.querySelectorAll('.marq, .pick, .ring').forEach(e => e.remove());
+    document.querySelectorAll('.wait, .gone, .later').forEach(e => e.classList.remove('wait', 'gone', 'later'));
     document.body.classList.remove('moving');
   };
   const skip = () => { const run = moving; if (!run) return; run.off = true; moving = null; if (!run.swapped) swap(); tidy(); rest = 0; };
