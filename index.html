@@ -846,11 +846,13 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   // She keeps to herself, and comes over when the visitor stops on something
   const me = $('me'), bub = $('bub'), you = $('you');
   const p = { x: innerWidth * .7, y: innerHeight * .8 };
+  let along = null, nextWalk = performance.now() + 9000; // now and then she tags along with the visitor's mouse for a few seconds
   let rest = 0, tip = null, ask = 0, told = 0, hoverEl = null, moving = null, trip = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   // One trip: she eases out, curves a little and settles. A new trip picks up from the speed she already has, so she never jerks
   const pace = () => { if (!trip) return [0, 0]; const { t0, ms } = trip, t = lim((performance.now() - t0) / ms, 0, 1), a = trip.at(Math.max(0, t - .01)), b = trip.at(Math.min(1, t + .01)); return [(b[0] - a[0]) / (.02 * ms), (b[1] - a[1]) / (.02 * ms)]; };
   const fly = (x, y, ms, then) => {
+    along = null;
     const x0 = p.x, y0 = p.y, [vx, vy] = pace(), dx = x - x0, dy = y - y0, bend = rnd(.05, .13) * (Math.random() < .5 ? -1 : 1) * Math.min(1, 420 / (Math.hypot(dx, dy) + 1));
     const at = t => {
       const go = t * t * t * (10 - 15 * t + 6 * t * t), roll = ms * (t - 6 * t ** 3 + 8 * t ** 4 - 3 * t ** 5), arc = Math.sin(Math.PI * t) ** 2 * bend;
@@ -944,6 +946,9 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
         if (tip.n < tip.at.length) { let n = tip.n; while (n < tip.at.length && tip.at[n] <= now - told - 160) n++; if (n > tip.n) spell(n); if (n === tip.at.length) bar.classList.add('idle'); }
         grow(1 - .74 ** dt); tip.to = corner();
         if (tip.to) { const k = 1 - .68 ** dt; p.x += (tip.to[0] - p.x) * k; p.y += (tip.to[1] - p.y) * k; }
+      } else if (along) {
+        const k = 1 - .93 ** dt, w = Math.min(1, (now - along.from) / 500); p.x += (lim(mouse.x + along.dx, 14, innerWidth - 100) - p.x) * k * w; p.y += (lim(mouse.y + along.dy, 80, innerHeight - 60) - p.y) * k * w;
+        if (now > along.until || tool !== 'move' || playing) { along = null; rest = now + 900; nextWalk = now + rnd(12000, 26000); }
       } else if (!tip && !calm && now > rest) aside();
       me.style.transform = `translate(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px)`;
     }
@@ -959,6 +964,8 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     you.classList.toggle('mute', !!t.closest('.panel, .tools, .tray, .top') || e.clientX > innerWidth - 110);
     you.classList.toggle('can', tool === 'move' && !!t.closest('a, button, input, label, .check, .obj, .stick, .it'));
     if (moving) return;
+    const now = performance.now();
+    if (!calm && !e.buttons && !pong && !tip && !trip && !along && !clicking && now > nextWalk && tool === 'move' && !playing && e.pointerType === 'mouse' && Math.hypot(e.movementX, e.movementY) > 3) { along = { from: now, until: now + rnd(2800, 4600), dx: p.x < e.clientX ? -84 : 58, dy: rnd(34, 58) }; }
     if (e.buttons) { hush(); hoverEl = null; } else if (t !== hoverEl) { hoverEl = t; listen(t); }
   });
   for (const t of ['pointerdown', 'pointerup']) addEventListener(t, () => you.classList.toggle('down', t === 'pointerdown'));
@@ -1200,7 +1207,23 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
       .filter(e => { const q = e.getBoundingClientRect(); return q.width && (later ? q.top >= innerHeight : q.bottom > 0 && q.top < innerHeight); });
   };
   // Whatever is further down pops in once it is scrolled to
-  const peek = new IntersectionObserver(all => all.forEach(v => { if (v.isIntersecting) { peek.unobserve(v.target); v.target.classList.remove('soon'); show(v.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  // She comes down the page too and clicks each thing in, unless they are scrolling fast
+  const line2 = [], reveal = e => { if (e.classList.contains('soon')) { e.classList.remove('soon'); show(e); } };
+  let clicking = false, hurry = 0, wasY = 0, wasT = 0;
+  addEventListener('scroll', () => { const n = performance.now(); if (Math.abs(scrollY - wasY) / Math.max(1, n - wasT) > 1.8) hurry = n + 350; wasY = scrollY; wasT = n; }, { passive: true });
+  const clickIn = async () => {
+    if (clicking) return; clicking = true;
+    while (line2.length) {
+      const e = line2.shift(), q = e.getBoundingClientRect();
+      if (!e.isConnected || !e.offsetWidth) continue;
+      if (moving || line2.length > 3 || performance.now() < hurry || q.bottom < 0 || q.top > innerHeight || !document.documentElement.classList.contains('own')) { reveal(e); continue; }
+      clearTimeout(ask); along = null; fly(lim(q.left + Math.min(46, q.width * .3), 14, innerWidth - 100), lim(q.top + Math.min(34, q.height * .3), 80, innerHeight - 70), 230);
+      await new Promise(ok => setTimeout(ok, 240)); if (!moving && performance.now() > hurry) press(); reveal(e); rest = performance.now() + 900;
+      await new Promise(ok => setTimeout(ok, 90));
+    }
+    clicking = false;
+  };
+  const peek = new IntersectionObserver(all => (all.forEach(v => { if (v.isIntersecting) { peek.unobserve(v.target); line2.push(v.target); } }), clickIn()), { rootMargin: '0px 0px -8% 0px' });
   const hold = () => { document.querySelectorAll('.soon').forEach(e => { peek.unobserve(e); e.classList.remove('soon'); }); if (!calm) blocks(true).forEach(e => { e.classList.add('soon'); peek.observe(e); }); };
   const paintMe = () => { trip = null; me.style.transform = `translate(${p.x}px,${p.y}px)`; };
   const wait = (ms, run) => new Promise((ok, no) => setTimeout(() => run.off ? no(run) : ok(), ms));
