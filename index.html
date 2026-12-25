@@ -861,7 +861,8 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   const far = (x, y) => Math.hypot(x - p.x, y - p.y);
   // She stays where she is, and only steps aside if she is covering something
   const things = 'h1, h2, h3, p, a, button, b, label, canvas, .hello, .face, .top, .tools, .tray, .panel, .talk, .obj, .stick, .card, .piece, .snap, .photo, .bit, .camp, .facts, .intro, .strip, .sign, .jot, .it, #wall img, .shots img, .walk';
-  const busy = (x, y, w, h) => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) if (document.elementsFromPoint(x + w * i / 4, y + h * j / 3).some(e => e.closest(things))) return true; return false; };
+  const words3 = 'h1, h2, h3, p, b, label, input, textarea, .btn, .go a, .soc a, .tag, .hello, .face, .top, .tools, .tray, .panel, .talk, .obj, .stick, .jot, .it, .wall span';
+  const busy = (x, y, w, h, list = things) => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) if (document.elementsFromPoint(x + w * i / 4, y + h * j / 3).some(e => e.closest(list))) return true; return false; };
   const aside = () => {
     rest = Infinity; if (!busy(p.x, p.y, 96, 46)) return;
     const w = innerWidth, h = innerHeight, free = [];
@@ -981,9 +982,9 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     n.style.cssText = `--c:${c[0]};--a:${c[1]};--b:${c[2]};--r:${rnd(-5, 5).toFixed(1)}deg`; document.body.append(n);
     // Put it right beside the thing, where it doesn't cover anything
     const q = el.getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight, g = 20, mx = q.left + q.width / 2 - w / 2, my = q.top + q.height / 2 - h / 2;
-    const fits = ([x, y]) => x > 12 && x + w < innerWidth - 12 && y > 84 && y + h < innerHeight - 96 && !busy(x - 8, y - 14, w + 16, h + 22), near = [];
+    const fits = list => ([x, y]) => x > 12 && x + w < innerWidth - 12 && y > 84 && y + h < innerHeight - 96 && !busy(x - 8, y - 14, w + 16, h + 22, list), near = [];
     for (let x = 16; x < innerWidth - w - 12; x += 24) for (let y = 90; y < innerHeight - h - 96; y += 24) { const d = Math.hypot(Math.max(q.left - x - w, x - q.right, 0), Math.max(q.top - y - h, y - q.bottom, 0)); if (d >= g && d < 330) near.push([x, y, d + Math.hypot(x - mx, y - my) * .2]); }
-    n.style.display = 'none'; const spot = [[q.right + g, my], [q.left - w - g, my], [mx, q.bottom + g + 6], [mx, q.top - h - g], ...near.sort((a, b) => a[2] - b[2])].find(fits); n.style.display = '';
+    n.style.display = 'none'; const all = [[q.right + g, my], [q.left - w - g, my], [mx, q.bottom + g + 6], [mx, q.top - h - g], ...near.sort((a, b) => a[2] - b[2])], spot = all.find(fits(things)) || all.find(fits(words3)); n.style.display = ''; // a picture is fine to cover for a moment, words never are
     if (!spot) { n.remove(); return; }
     quiet = now + 9000; lastJot = text; n.style.left = spot[0] + scrollX + 'px'; n.style.top = spot[1] + scrollY + 'px';
     const mouse2 = !calm && matchMedia('(hover: hover)').matches, ms = mouse2 ? lim(260 + far(...spot) * .6, 320, 720) : 250;
