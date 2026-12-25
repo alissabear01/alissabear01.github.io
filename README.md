@@ -1,52 +1,26 @@
 # alissabear01.github.io
 
-Personal portfolio site for **Alissa Maxon** — artist, game developer, and graphic designer.
+My portfolio! It has my games, art and graphic design.
 
-🌸 **Live site:** [alissabear01.github.io](https://alissabear01.github.io)
+**Live site:** [alissabear01.com](https://alissabear01.com)
 
----
+## Built with
 
-## About
+- HTML, CSS and JavaScript, with no frameworks
+- [GitHub Pages](https://pages.github.com/) for hosting
+- [Formspree](https://formspree.io/) for the contact form
+- Fredoka and Pixelify Sans from Google Fonts
 
-This is my creative portfolio, built to showcase three sides of my work:
+## Files
 
-- **Art & Illustration** — paintings, illustrations, and character work
-- **Game Development** — games built in Unity and Godot
-- **Graphic Design** — branding, posters, and visual design projects
-
----
-
-## Built With
-
-- Pure HTML, CSS, and vanilla JavaScript — no frameworks, no dependencies
-- Hosted on [GitHub Pages](https://pages.github.com/)
-- Fonts via Google Fonts (Cormorant Garamond + Jost)
-
----
-
-## Structure
-
-```
-alissabear01.github.io/
-├── index.html        # Main portfolio page
-├── assets/
-│   ├── art/          # Artwork images
-│   ├── games/        # Game screenshots & thumbnails
-│   ├── design/       # Graphic design project images
-│   └── img/          # Profile photo, misc images
-└── README.md
-```
-
----
-
+- `index.html` is the whole site
+- `img/` has all the pictures it uses
+- `404.html` sends old links to the right page
 
 ## Contact
 
-- 📧 alissabear01@gmail.com
-- 🎨 Instagram: [@alissabear01](https://instagram.com/ab01.art)
-- ▶️ YouTube: [@alissabear01](https://youtube.com/@alissabear01)
-- 🛍️ Shop: *(pending creation)*
+- [Send me a message](https://alissabear01.com/#say-hi)
+- Instagram: [@ab01.art](https://instagram.com/ab01.art)
+- YouTube: [@alissabear01](https://youtube.com/@alissabear01)
 
----
-
-*© 2026 Alissa Maxon*
+© 2026 Alissa Maxon

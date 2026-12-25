@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <title>Alissa Maxon</title>
-    <script>
-        // GitHub Pages serves this file for any unknown path.
-        // Save the path and redirect to the home page, which will scroll to the right section.
-        sessionStorage.setItem('spaRedirect', window.location.pathname);
-        window.location.replace('https://alissabear01.com/');
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alissa Maxon</title>
+<meta name="robots" content="noindex">
+<script>
+  // GitHub Pages shows this file for any address that doesn't exist.
+  // Links to the old site's pages go to the matching new page, and everything else goes to the lost page.
+  const old = { art: 'art', gamedevelopment: 'games', graphicdesign: 'design', about: 'about', contact: 'say-hi' };
+  const page = location.pathname.split('/').filter(Boolean)[0]?.toLowerCase();
+  location.replace('/#' + (Object.hasOwn(old, page) ? old[page] : 'lost'));
+</script>
 </head>
-<body></body>
+<body><p>This page isn't here! <a href="/">Go home</a></p></body>
 </html>
