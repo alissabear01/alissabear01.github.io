@@ -98,6 +98,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 .wait { opacity: 0 !important; }
 .gone { opacity: 0 !important; scale: .45; rotate: var(--lean); transition: scale .42s var(--late) cubic-bezier(.22, 1, .36, 1), rotate .42s var(--late) cubic-bezier(.22, 1, .36, 1), opacity .3s var(--late) !important; }
 .born { animation: born .42s cubic-bezier(.3, 1.7, .5, 1); }
+.born:is(h1, h2, p) { transform-origin: left; } .hi .born, .lost .born, .book .born { transform-origin: center; } .fade { animation: fade .25s; } @keyframes fade { from { opacity: 0; } }
 @keyframes born { from { scale: .82; opacity: 0; } }
 .tap { position: fixed; z-index: 61; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 3px solid var(--rose); pointer-events: none; animation: tap .38s forwards ease-out; }
 @keyframes tap { from { scale: .2; } to { scale: 1.500; opacity: 0; } }
@@ -361,6 +362,9 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
 
 /* What the visitor makes. It is never saved */
 #ink { position: absolute; inset: 0; z-index: 19; overflow: hidden; pointer-events: none; }
+/* The little notes I leave */
+.jot { position: absolute; z-index: 18; max-width: 190px; padding: 21px 20px 16px; border-radius: 6px 18px 6px 18px; background: var(--c); color: #453b52; font-weight: 500; line-height: 1.3; text-align: center; box-shadow: var(--shade); rotate: var(--r); scale: .4; opacity: 0; pointer-events: none; transition: scale .3s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; } .jot.on { scale: 1; opacity: 1; }
+.jot .tape { width: 62px; height: 20px; top: -9px; } .playing .jot, .moving .jot { visibility: hidden; }
 #ink.on { pointer-events: auto; touch-action: none; }
 .it { position: absolute; left: calc(50% + var(--x) * 1px); top: calc(var(--y) * 1px); pointer-events: auto; touch-action: none; }
 #ink.on .it:not([contenteditable]) { pointer-events: none; }
@@ -692,6 +696,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     };
     const end = e => {
       if (from && !moved && e.type === 'pointerup' && o.kind !== 'hello') say(o);
+      if (moved && e.type === 'pointerup') jot('move', o.el);
       if (moved) log(`${o.name} moved to ${Math.round(o.x)}, ${Math.round(o.y)}`);
       from = null; o.el.classList.remove('grab');
     };
@@ -723,7 +728,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
       if (!o && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 6) { o = spawn(...put(e)); if (!o) at = null; }
       if (o) { [o.x, o.y] = put(e); paint(o); sync(); }
     };
-    b.onpointerup = b.onpointercancel = () => { b.drop = !!o; o = null; at = null; };
+    b.onpointerup = b.onpointercancel = e => { b.drop = !!o; if (o && e.type === 'pointerup') jot('add', o.el); o = null; at = null; };
     b.onclick = () => { if (!b.drop) spawn(26 + Math.random() * 46, 18 + Math.random() * 8); b.drop = false; };
   });
 
@@ -805,10 +810,10 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   // Stickers can be peeled off and moved around
   document.querySelectorAll('.stick').forEach(e => {
     e.innerHTML = sticker(e.dataset.s).art;
-    let at = null, x = 0, y = 0;
-    e.onpointerdown = v => { v.preventDefault(); at = [v.clientX - x, v.clientY - y]; e.setPointerCapture(v.pointerId); e.style.zIndex = 9; };
+    let at = null, x = 0, y = 0, x0 = 0, y0 = 0;
+    e.onpointerdown = v => { v.preventDefault(); at = [v.clientX - x, v.clientY - y]; x0 = x; y0 = y; e.setPointerCapture(v.pointerId); e.style.zIndex = 9; };
     e.onpointermove = v => { if (at) { x = v.clientX - at[0]; y = v.clientY - at[1]; const a = -parseFloat(getComputedStyle(e.parentElement).rotate) * Math.PI / 180 || 0; e.style.translate = `${x * Math.cos(a) - y * Math.sin(a)}px ${x * Math.sin(a) + y * Math.cos(a)}px`; } };
-    e.onpointerup = e.onpointercancel = () => { at = null; };
+    e.onpointerup = e.onpointercancel = v => { if (at && v.type === 'pointerup' && Math.hypot(x - x0, y - y0) > 12) jot('move', e); at = null; };
   });
   $('crew').innerHTML = [kinds.slime, kinds.shroom, kinds.bat, kinds.bug].map(k => k.art).join('');
 
@@ -838,7 +843,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     return null;
   };
 
-  // She wanders on her own, and comes over when the visitor points at something
+  // She keeps to herself, and comes over when the visitor stops on something
   const me = $('me'), bub = $('bub'), you = $('you');
   const p = { x: innerWidth * .7, y: innerHeight * .8 };
   let rest = 0, tip = null, ask = 0, told = 0, hoverEl = null, moving = null, trip = null;
@@ -854,18 +859,14 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     trip = { t0: performance.now(), ms, at, then, x, y };
   };
   const far = (x, y) => Math.hypot(x - p.x, y - p.y);
-  const wordy = (x, y) => document.elementFromPoint(lim(x, 0, innerWidth - 1), lim(y, 0, innerHeight - 1))?.closest('h1, h2, h3, p, a, button, b, .face, .top, .tools, .panel');
-  // When nobody needs her she visits something, stops beside it without covering words, and waits a while
-  const stroll = now => {
-    const seen = [...document.querySelectorAll('.card .pic, .obj, #wall img, .camp, .piece, .snap, .photo, .bit, .facts, .play-area, .shots img')].map(e => e.getBoundingClientRect()).filter(q => q.width && q.right > 0 && q.bottom > 90 && q.top < innerHeight - 90);
-    let spot = [rnd(.15, .82) * innerWidth, rnd(.2, .78) * innerHeight];
-    for (let i = 0; i < 9; i++) {
-      const q = seen[Math.floor(Math.random() * seen.length)], c = q && i < 7 ? [q.right - rnd(0, Math.min(40, q.width * .2)), q.bottom - rnd(-6, Math.min(34, q.height * .2))] : [rnd(.1, .84) * innerWidth, rnd(.16, .8) * innerHeight];
-      const x = lim(c[0], 20, innerWidth - 104), y = lim(c[1], 84, innerHeight - 130);
-      if (far(x, y) > 90 && !wordy(x + 20, y + 30) && !wordy(x + 70, y + 32)) { spot = [x, y]; break; }
-    }
-    const ms = lim(760 + far(...spot) * 1.9, 950, 2300);
-    fly(lim(spot[0], 20, innerWidth - 104), lim(spot[1], 84, innerHeight - 130), ms); rest = now + ms + rnd(1400, 4200);
+  // She stays where she is, and only steps aside if she is covering something
+  const things = 'h1, h2, h3, p, a, button, b, label, canvas, .hello, .face, .top, .tools, .tray, .panel, .talk, .obj, .stick, .card, .piece, .snap, .photo, .bit, .camp, .facts, .intro, .strip, .sign, .jot, .it, #wall img, .shots img, .walk';
+  const busy = (x, y, w, h) => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) if (document.elementsFromPoint(x + w * i / 4, y + h * j / 3).some(e => e.closest(things))) return true; return false; };
+  const aside = () => {
+    rest = Infinity; if (!busy(p.x, p.y, 96, 46)) return;
+    const w = innerWidth, h = innerHeight, free = [];
+    for (const x of [.03, .1, .2, .35, .5, .65, .78, .88]) for (const y of [.16, .28, .4, .52, .64, .76]) { const c = [x * w, y * h]; if (c[0] < w - 120 && c[1] > 84 && !busy(c[0], c[1], 96, 46)) free.push(c); }
+    if (!free.length) return; free.sort((a, b) => far(...a) - far(...b)); fly(...free[0], lim(420 + far(...free[0]) * 1.1, 520, 1100));
   };
   // The bubble is pinned to the thing itself. She pulls its corner along while she types
   const head = bub.children[0], bubText = bub.children[1], [said, bar, unsaid] = bubText.children;
@@ -893,32 +894,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     bub.style.translate = `${pin.x}px ${pin.y}px`;
   };
   const corner = () => [Math.min(pin.x + bub.offsetWidth - 12, innerWidth - 90), Math.min(pin.y + bub.offsetHeight - 8, innerHeight - 48)];
-  // Guess where the visitor is heading and get there first
-  const trail = { x: 0, y: 0, t: 0, vx: 0, vy: 0 };
-  const guess = e => {
-    const dt = e.timeStamp - trail.t;
-    if (dt > 0) {
-      const k = dt > 120 ? 0 : .7;
-      trail.vx = trail.vx * k + (dt > 120 ? 0 : (e.clientX - trail.x) / dt) * (1 - k); trail.vy = trail.vy * k + (dt > 120 ? 0 : (e.clientY - trail.y) / dt) * (1 - k);
-      trail.x = e.clientX; trail.y = e.clientY; trail.t = e.timeStamp;
-    }
-    const speed = Math.hypot(trail.vx, trail.vy);
-    if (speed < .22 || calm) return;
-    const under = tipFor(e.target)?.[0], now = performance.now();
-    if (tip) return;
-    const run = (x, y) => {
-      x = lim(x, 24, innerWidth - 100); y = lim(y, 80, innerHeight - 90); rest = now + 1500;
-      if (Math.hypot(x - (trip ? trip.x : p.x), y - (trip ? trip.y : p.y)) > 70) fly(x, y, lim(300 + far(x, y) * .55, 360, 820));
-    };
-    for (const ms of [140, 260, 400, 560]) {
-      const el = document.elementFromPoint(e.clientX + trail.vx * ms, e.clientY + trail.vy * ms), n = el && tipFor(el);
-      if (!n || n[0] === under) continue;
-      const q = n[0].getBoundingClientRect(), big = q.width > 170 && q.height > 110;
-      return run(q.left + q.width * (big ? .6 : 1), q.top + q.height * (big ? .66 : 1) + (big ? 0 : 6));
-    }
-    if (!under) run(e.clientX + trail.vx * 380 + 50, e.clientY + trail.vy * 380 + 40);
-  };
-  const hush = () => { clearTimeout(ask); if (!tip) return; tip = null; bub.classList.remove('on'); rest = performance.now() + rnd(900, 1900); };
+  const hush = () => { clearTimeout(ask); if (!tip) return; tip = null; bub.classList.remove('on'); rest = performance.now() + 1100; };
   const listen = t => {
     clearTimeout(ask);
     const n = tipFor(t);
@@ -935,7 +911,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
       const open = () => { if (tip !== n) return; bub.classList.add('on'); told = performance.now(); };
       if (calm) { [p.x, p.y] = corner(); open(); return; }
       const c = corner(); fly(...c, lim(200 + far(...c) * .5, 200, 560), open);
-    }, tip ? 60 : 90);
+    }, tip ? 140 : t.closest('.card, #wall button, .photo, .face') ? 170 : 380); // only when they stay on it, so she isn't chasing the mouse around
   };
   let before = 0;
   // The name bubbles hang off the pointers like jelly: they lag, tilt and squash
@@ -967,7 +943,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
         if (tip.n < tip.at.length) { let n = tip.n; while (n < tip.at.length && tip.at[n] <= now - told - 160) n++; if (n > tip.n) spell(n); if (n === tip.at.length) bar.classList.add('idle'); }
         grow(1 - .74 ** dt); tip.to = corner();
         if (tip.to) { const k = 1 - .68 ** dt; p.x += (tip.to[0] - p.x) * k; p.y += (tip.to[1] - p.y) * k; }
-      } else if (!tip && !calm && now > rest) stroll(now);
+      } else if (!tip && !calm && now > rest) aside();
       me.style.transform = `translate(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px)`;
     }
     if (!calm) wobble(hers, p.x, p.y, now, dt);
@@ -982,12 +958,41 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     you.classList.toggle('mute', !!t.closest('.panel, .tools, .tray, .top') || e.clientX > innerWidth - 110);
     you.classList.toggle('can', tool === 'move' && !!t.closest('a, button, input, label, .check, .obj, .stick, .it'));
     if (moving) return;
-    if (!e.buttons && !pong) guess(e);
     if (e.buttons) { hush(); hoverEl = null; } else if (t !== hoverEl) { hoverEl = t; listen(t); }
   });
   for (const t of ['pointerdown', 'pointerup']) addEventListener(t, () => you.classList.toggle('down', t === 'pointerdown'));
   document.documentElement.addEventListener('pointerleave', () => { you.classList.add('hush'); hush(); hoverEl = null; });
-  addEventListener('scroll', () => { hush(); hoverEl = null; }, { passive: true });
+  addEventListener('scroll', () => { hush(); hoverEl = null; rest = performance.now() + 700; }, { passive: true });
+
+  /* ---------- Little notes I leave when a visitor does something ---------- */
+  const quips = {
+    move: ['Ooh I like it there!', 'That looks so much better!', 'Cute!', 'Yes, leave it there!', 'Wait, are you a designer too?', 'You have good taste!'],
+    add: ['Yay, more friends!', 'Ooh good pick!', 'The more the better!'],
+    draw: ['Omg I love it!', "You're so good at this!", 'Ooh pretty!', 'I want to hang this up!'],
+    text: ['Hiii!', 'Thanks for writing on my website!'],
+    dark: ['Ooh so cozy!', 'Night mode is my favorite!'], light: ['Good morning!', 'Ah, so bright!'],
+  };
+  let quiet = 0, lastJot = '';
+  const jot = (why, el) => {
+    const now = performance.now(); if (now < quiet || moving || playing || !el.isConnected) return;
+    const n = document.createElement('div'); n.className = 'jot'; n.setAttribute('aria-hidden', 'true'); n.innerHTML = '<span class="tape"></span>';
+    const list = quips[why].filter(t => t !== lastJot), text = list[Math.floor(Math.random() * list.length)]; n.append(text);
+    const c = [['#ffefb0', '#f7a3b8', '#fbc6d3'], ['#ffdce4', '#8dc0f5', '#bddcfb'], ['#d5eaff', '#f5cf57', '#fbe39a'], ['#d3f2de', '#b79cf0', '#d3c2f8']][Math.floor(Math.random() * 4)];
+    n.style.cssText = `--c:${c[0]};--a:${c[1]};--b:${c[2]};--r:${rnd(-5, 5).toFixed(1)}deg`; document.body.append(n);
+    // Put it right beside the thing, where it doesn't cover anything
+    const q = el.getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight, g = 20, mx = q.left + q.width / 2 - w / 2, my = q.top + q.height / 2 - h / 2;
+    const fits = ([x, y]) => x > 12 && x + w < innerWidth - 12 && y > 84 && y + h < innerHeight - 96 && !busy(x - 8, y - 14, w + 16, h + 22), near = [];
+    for (let x = 16; x < innerWidth - w - 12; x += 24) for (let y = 90; y < innerHeight - h - 96; y += 24) { const d = Math.hypot(Math.max(q.left - x - w, x - q.right, 0), Math.max(q.top - y - h, y - q.bottom, 0)); if (d >= g && d < 330) near.push([x, y, d + Math.hypot(x - mx, y - my) * .2]); }
+    n.style.display = 'none'; const spot = [[q.right + g, my], [q.left - w - g, my], [mx, q.bottom + g + 6], [mx, q.top - h - g], ...near.sort((a, b) => a[2] - b[2])].find(fits); n.style.display = '';
+    if (!spot) { n.remove(); return; }
+    quiet = now + 9000; lastJot = text; n.style.left = spot[0] + scrollX + 'px'; n.style.top = spot[1] + scrollY + 'px';
+    const mouse2 = !calm && matchMedia('(hover: hover)').matches, ms = mouse2 ? lim(260 + far(...spot) * .6, 320, 720) : 250;
+    if (mouse2) { hush(); clearTimeout(ask); fly(spot[0] + w * .5, spot[1] + h * .5, ms); }
+    setTimeout(() => { if (!n.isConnected) return; n.classList.add('on'); if (mouse2 && !tip) { press(); setTimeout(() => { if (!tip && !moving) { const [x, y] = spot; fly(...([[x + w + 4, y + h + 2], [x + w + 12, y + h * .4], [x - 104, y + h * .4], [x + w * .3, y - 62]].find(c => c[0] > 8 && c[0] < innerWidth - 110 && !busy(...c, 90, 44)) || [Math.min(x + w + 4, innerWidth - 104), y + h + 2]), 420); rest = Infinity; } }, 420); } }, ms);
+    setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 400); }, 9000);
+  };
+  const tear = () => document.querySelectorAll('.jot').forEach(e => e.remove());
+  addEventListener('resize', tear);
 
   /* ---------- Toolbar: draw, write and stick things on any page. Nothing is saved ---------- */
   const ink = $('ink'), tray = $('tray'), inks = ['#f27c9b', '#8d6fe0', '#4a9fe8', '#3fae6d', '#f0a51f'];
@@ -1026,21 +1031,21 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
       if (!at[4]) { if (Math.hypot(x, y) < 5) return; at[4] = 1; d.setPointerCapture(e.pointerId); d.blur?.(); }
       getSelection().removeAllRanges(); d.X = at[2] + x; d.Y = at[3] + y; move(d);
     });
-    for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => { at = null; });
+    for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => { if (at?.[4]) jot('move', d); at = null; });
   };
   const write2 = (d, hint, max) => {
     d.contentEditable = 'plaintext-only'; if (d.contentEditable !== 'plaintext-only') d.contentEditable = 'true';
     d.dataset.hint = hint; d.spellcheck = false; d.setAttribute('role', 'textbox'); d.setAttribute('aria-label', hint);
     d.addEventListener('beforeinput', e => { if (/^insert/.test(e.inputType) && d.textContent.length + (e.data || '').length > max) e.preventDefault(); });
-    d.addEventListener('blur', () => { if (!d.textContent.trim()) { d.remove(); showInk(); } });
+    d.addEventListener('blur', () => { if (!d.textContent.trim()) { d.remove(); showInk(); } else if (!d.told) { d.told = true; jot('text', d); } });
     hand('move'); d.focus({ preventScroll: true });
   };
-  let doing = null;
+  let doing = null, drew = 0; // waits until they stop drawing
   ink.addEventListener('pointerdown', e => {
     if (tool === 'move' || e.button || e.target.closest('[contenteditable]')) return;
     e.preventDefault(); document.activeElement?.blur?.();
-    if (tool === 'asset') { const d = drop('stick stamp in', e); d.style.setProperty('--sr', rnd(-16, 16) + 'deg'); d.innerHTML = sticker(stamp).art.replace(/ style="width[^"]*"/, ''); return; }
-    ink.setPointerCapture(e.pointerId);
+    if (tool === 'asset') { const d = drop('stick stamp in', e); d.style.setProperty('--sr', rnd(-16, 16) + 'deg'); d.innerHTML = sticker(stamp).art.replace(/ style="width[^"]*"/, ''); jot('add', d); return; }
+    ink.setPointerCapture(e.pointerId); clearTimeout(drew);
     if (tool === 'pen') { const d = drop('pen', e, 'svg'); d.innerHTML = '<path/>'; d.firstChild.style.fill = color; doing = { d, x: e.pageX, y: e.pageY, pts: [[0, 0, e.timeStamp]] }; line(); }
     else if (tool === 'shape') { const d = drop('shape', e); const n = document.createElement('span'); n.className = 'size'; n.style.setProperty('--c', color); ink.append(n); doing = { d, n, x: e.pageX, y: e.pageY }; }
     else doing = { at: e };
@@ -1068,7 +1073,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   });
   for (const t of ['pointerup', 'pointercancel']) ink.addEventListener(t, () => {
     if (doing?.pts) line(true); const g = doing; doing = null; if (!g) return; g.n?.remove();
-    if (g.n && (g.d.offsetWidth < 12 || g.d.offsetHeight < 12)) { g.d.remove(); showInk(); }
+    if (g.n && (g.d.offsetWidth < 12 || g.d.offsetHeight < 12)) { g.d.remove(); showInk(); } else if (!g.at && t === 'pointerup') { clearTimeout(drew); drew = setTimeout(() => jot('draw', g.d), 900); }
     if (!g.at || t === 'pointercancel') return;
     write2(drop('type', g.at), 'Type here', 120);
   });
@@ -1086,7 +1091,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     document.documentElement.style.setProperty('--grid', `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='${shape}' fill='none' stroke='%23${dark ? '4a4058' : 'ddd3ea'}' stroke-width='${shape === shapes[2] ? 4 : 1.4}' stroke-linecap='round'/%3E%3C/svg%3E")`);
   };
   night(keep('night') === '1');
-  $('night').onclick = () => { const d = !document.documentElement.classList.contains('dark'); keep('night', d ? '1' : '0'); night(d); };
+  $('night').onclick = () => { const d = !document.documentElement.classList.contains('dark'); keep('night', d ? '1' : '0'); night(d); jot(d ? 'dark' : 'light', $('tools')); };
 
   document.querySelectorAll('.card .tag').forEach(e => { e.insertAdjacentHTML('afterbegin', sticker(e.dataset.s).art.replace(/ style="width[^"]*"/, '')); });
 
@@ -1180,7 +1185,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     if (name === 'home' && !objs.length) fresh();
     scrollTo({ top: 0, behavior: 'instant' });
     if (sheet.complete) drawPong();
-    if (!document.hidden) hold();
+    tear(); if (!document.hidden) hold();
   };
   const mark = () => {
     const id = location.hash.slice(1) || 'home', now = games.some(g => g.id === id) ? 'games' : id;
@@ -1212,7 +1217,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   const put = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; d.setAttribute('aria-hidden', 'true'); document.body.append(d); return d; };
   const frame = (d, x, y, w, h) => { d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.width = Math.max(0, w) + 'px'; d.style.height = Math.max(0, h) + 'px'; };
   const tap = () => { const d = put('tap'); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; setTimeout(() => d.remove(), 400); };
-  const show = e => { const title = typeOut(e); e.classList.remove('wait'); e.classList.add('born'); setTimeout(() => e.classList.remove('born'), 460); return title; };
+  const show = e => { const title = typeOut(e); e.classList.remove('wait'); const how = title ? 'fade' : 'born'; e.classList.add(how); setTimeout(() => e.classList.remove(how), 460); return title; }; // a title stays still while she types, so the words start right at her pointer
   // A dashed outline that follows the thing's own size, round corners and tilt
   const outline = e => {
     const el = e.querySelector(':scope > .pic, :scope > img') || e, css = getComputedStyle(el), gap = 7;
@@ -1269,8 +1274,10 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     }
     let count = 0;
     for (const group of clicks) {
-      const a = (group.find(big) || group[0]).getBoundingClientRect();
-      const x = lim(a.left + a.width * .62, 24, innerWidth - 90), y = lim(a.top + a.height * .6, 80, innerHeight - 60);
+      // She clicks where the title's first letter goes, and on the words themselves when it's just text
+      const lead = group.find(big) || group[0], line = lead === title && (lead.matches('h1') ? lead : lead.querySelector('h1')), words2 = document.createRange(); if (line) lead.getAnimations({ subtree: true }).forEach(m => { try { m.finish(); } catch { /* it loops */ } }); words2.selectNodeContents(line || lead);
+      const a = (line || /^(H1|H2|P)$/.test(lead.tagName) ? words2 : lead).getBoundingClientRect();
+      const x = lim(line ? a.left + 3 : a.left + a.width * .62, 14, innerWidth - 90), y = lim(a.top + a.height * (line ? Math.min(.6, 40 / a.height) : .6), 80, innerHeight - 60);
       await glide(x, y, lim(Math.hypot(x - p.x, y - p.y) / 1.35, 240, 460), run);
       await wait(40, run); press();
       for (const e of group) {
