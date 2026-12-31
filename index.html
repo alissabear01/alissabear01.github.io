@@ -420,14 +420,17 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
 .dark .soc svg, .dark .under a { color: var(--ink); } .dark .pic { background: color-mix(in srgb, var(--c) 82%, #000); }
 .dark .assets button { background: #43394f; } .dark .play-area { background: color-mix(in srgb, var(--c) 82%, #000); }
 @media (max-width: 560px) { .ink-c ~ p { display: none; } .tools { gap: 0; padding: 5px 6px; bottom: 10px; } .tools button { width: 41px; height: 44px; } .tools hr { margin: 0 3px; } .tools .wipe { padding: 0 10px; } .tools svg { width: 21px; } .face-dot { width: 44px; height: 44px; } .shelf, .tray { bottom: 78px; } }
-/* Contact form and visit count */
+/* Contact form, guestbook and visit count */
 .count { text-align: center; margin: 13px 0 0 !important; padding: 0 !important; font-size: 15px !important; color: var(--soft); rotate: -2deg; }
 .book { margin-top: 90px; text-align: left; } .book > h2 { text-align: center; font-size: 2rem; } .book > p { text-align: center; margin-top: 8px; }
 .sign { --c: var(--butter); position: relative; isolation: isolate; border-radius: 28px; width: min(480px, 100%); margin: 28px auto 0; padding: 26px; } .sign::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--c); filter: url(#wob1); }
 .dark .sign::before { background: color-mix(in srgb, var(--c) 9%, #231d2b); border: 2.5px solid var(--c); }
 .write { margin-top: 70px; } .write .sign { width: min(620px, 100%); } .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); column-gap: 18px; } .sign .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; } .sign .btn[disabled] { opacity: .6; }
 .sign label { display: block; font-weight: 500; } .sign textarea, .sign input { display: block; width: 100%; margin: 6px 0 14px; border: 0; border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; padding: 11px 15px; resize: none; }
+.picks { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 16px; --z: 32px; } .picks button { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; } .picks button:hover { background: #ffffff66; } .picks [aria-pressed=true] { background: var(--paper); box-shadow: 0 0 0 2px var(--rose); } .picks img { width: 36px; height: 36px; object-fit: contain; }
 .sign .row2 { display: flex; align-items: center; gap: 14px; } .sign .btn { --c: var(--rose); color: #3a1522; font-weight: 600; } .dark .sign .btn { color: var(--ink); } .sign output { flex: 1; font-size: 15px; line-height: 1.3; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 300px)); justify-content: center; gap: 40px 26px; margin-top: 60px; align-items: start; }
+.notes .bit { grid-column: auto; padding: 30px 22px 20px; overflow-wrap: anywhere; } .notes .bit p { font-size: 1.1rem; line-height: 1.38; padding-right: 26px; } .notes small { margin: 12px 0 0; } .notes .stick { right: -8px; bottom: -14px; --z: 48px; } .notes .stick img { width: 62px !important; } .notes .none { grid-column: 1 / -1; text-align: center; color: var(--soft); } .notes .wait2 { opacity: .85; } .notes small.only { margin-top: 6px; font-style: italic; } .del { position: absolute; right: 8px; top: 14px; width: 40px; height: 40px; display: grid; place-items: center; }
 @media (max-width: 560px) { .tools hr { display: none; } .tools button { width: 38px; } .tools .wipe { padding: 0 9px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
@@ -527,6 +530,9 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   <p class="btns"><a class="btn" href="https://www.linkedin.com/in/alissamaxon/">LinkedIn</a><a class="btn b" href="https://alissabear01.itch.io">itch.io</a><a class="btn" style="--c:var(--lilac)" href="https://github.com/alissabear01">GitHub</a><a class="btn" style="--c:var(--pink)" href="https://instagram.com/ab01.art">Instagram</a><a class="btn" style="--c:var(--mint)" href="https://youtube.com/@alissabear01">YouTube</a></p>
   <section class="book write"><h2>Send me a message</h2><p>It goes right to my email!</p>
     <form class="sign" id="mail" style="--c:var(--lilac)"><div class="pair"><label>Your name<input name="name" maxlength="80" autocomplete="name" required></label><label>Your email<input name="email" type="email" maxlength="120" autocomplete="email" required></label></div><label>Your message<textarea name="message" rows="5" maxlength="4000" required></textarea></label><input class="trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="row2"><button class="btn">Send</button><output id="m-out"></output></div></form></section>
+  <section class="book"><h2>Sign my guestbook</h2><p>Leave me a note and pick a sticker for it! I read them before they go up.</p>
+    <form class="sign" id="sign"><label>Your note<textarea id="g-text" rows="3" maxlength="160" required></textarea></label><label>Your name<input id="g-name" maxlength="24" autocomplete="off"></label><span id="g-l">Pick a sticker</span><div class="picks" id="picks" role="group" aria-labelledby="g-l"></div><div class="row2"><button class="btn">Pin it!</button><output id="g-out"></output></div></form>
+    <div class="notes" id="wall2"></div></section>
 </div>
 </main>
 
@@ -994,7 +1000,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   addEventListener('resize', tear);
 
   /* ---------- Toolbar: draw, write and stick things on any page. Nothing is saved ---------- */
-  const ink = $('ink'), tray = $('tray'), inks = ['#f27c9b', '#8d6fe0', '#4a9fe8', '#3fae6d', '#f0a51f'];
+  const ink = $('ink'), tray = $('tray'), inks = ['#f27c9b', '#8d6fe0', '#4a9fe8', '#3fae6d', '#f0a51f'], notes = ['#ffefb0', '#ffdce4', '#d5eaff', '#d3f2de', '#e6dcff'];
   const stamps = ['toolbox', 'megaphone', 'gift', 'gear', 'slime', 'bat', 'bug', 'shroom', 'chest', 'coin'];
   let tool = 'move', color = inks[0], stamp = stamps[0];
   const here = () => location.hash.slice(1) || 'home';
@@ -1110,9 +1116,40 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   $('name').onclick = () => { who = (who + 1 + Math.floor(Math.random() * (names.length - 1))) % names.length; call(); hello2?.(); $('name').classList.add('pop'); clearTimeout(popped); popped = setTimeout(() => $('name').classList.remove('pop'), 1800); }; call();
   dot($('alissa'), 'Alissa'); $('alissa').onclick = () => { location.hash = 'about'; };
 
+  /* ---------- Guestbook, visitors and visits. live.js talks to the database ---------- */
+  const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  const bad = t => /https?:|www\.|\S+@\S+\.\S+/i.test(t);
   const tag = (name, cls, text) => { const e = document.createElement(name); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-  /* ---------- Visitors and visits. live.js talks to the database ---------- */
+  // Guestbook. Notes wait for me to read them first, and only their writer sees them until then
+  const candy2 = [['#f7a3b8', '#fbc6d3'], ['#8dc0f5', '#bddcfb'], ['#f5cf57', '#fbe39a'], ['#b79cf0', '#d3c2f8']];
+  let pickd = stamps[0], up = [], waiting = null, desk = null; // desk is what's connected: { post(note), undo() }
+  const drawBook = () => {
+    const list = waiting ? [waiting, ...up] : up;
+    $('wall2').replaceChildren(...list.map((g, i) => {
+      const n = tag('div', 'bit'); n.style.cssText = `--c:${notes[Math.floor(g.t / 1000) % 5]};--r:${[-1.6, 1.2, -.7, 1.8][i % 4]}deg`; const t = tag('span', 'tape'); t.style.cssText = `--a:${candy2[i % 4][0]};--b:${candy2[i % 4][1]};--l:${[40, 58, 50][i % 3]}%`;
+      const k = tag('span', 'stick'); k.innerHTML = sticker(stamps.includes(g.s) ? g.s : 'slime').art.replace(/ style="width[^"]*"/, '');
+      n.append(t, tag('p', '', g.text), tag('small', '', g.name), k);
+      if (g === waiting) { n.classList.add('wait2'); n.append(tag('small', 'only', 'Only you can see this until I read it!')); const x = tag('button', 'del'); x.type = 'button'; x.innerHTML = cross; x.setAttribute('aria-label', 'Delete my note'); x.onclick = () => desk?.undo(); n.append(x); }
+      return n;
+    }));
+    if (!list.length) $('wall2').append(tag('p', 'none', 'Nobody has signed it yet. You could be the first!'));
+  };
+  $('picks').innerHTML = stamps.map(k => `<button type="button" data-k="${k}" aria-label="${sticker(k).name}" aria-pressed="${k === pickd}">${sticker(k).art.replace(/ style="width[^"]*"/, '')}</button>`).join('');
+  $('picks').onclick = e => { const b = e.target.closest('button'); if (!b) return; pickd = b.dataset.k; [...$('picks').children].forEach(c => c.setAttribute('aria-pressed', c === b)); };
+  $('sign').onsubmit = async e => {
+    e.preventDefault(); const text = $('g-text').value.trim(), name = $('g-name').value.trim() || names[who], out = $('g-out'), b = $('sign').querySelector('.btn');
+    if (!text) { out.textContent = 'You have to write something first!'; return; }
+    if (bad(text + ' ' + name)) { out.textContent = 'Sorry, no links or emails!'; return; }
+    if (waiting) { out.textContent = 'I still have to read your last one!'; return; }
+    if (!desk) { out.textContent = "The guestbook isn't loading right now, sorry!"; return; }
+    b.disabled = true;
+    try { await desk.post({ text, name, s: pickd }); $('g-text').value = ''; out.textContent = "Thank you! I'll read it and then pin it up."; if (!calm) $('wall2').firstChild.classList.add('born'); }
+    catch { out.textContent = "That didn't work, sorry! Try again?"; }
+    b.disabled = false;
+  };
+  drawBook();
+
   let visits = 0;
   // Other visitors. "link" passes everyone's cursor along: { send(me), leave() }
   const others = new Map(), tints = [['#e6dcff', '#8d6fe0'], ['#c9f0d8', '#45b674'], ['#ffe2c2', '#e98d3a'], ['#ffd3de', '#ef6f92']];
@@ -1141,6 +1178,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
   addEventListener('pointermove', nudge); addEventListener('scroll', nudge, { passive: true }); document.addEventListener('visibilitychange', () => tell()); hello2 = tell;
   setTimeout(() => import('/live.js').then(l => l.join({
     came, left, link: l2 => { link = l2; tell(); },
+    book: b => { if (b.desk) desk = b.desk; if (b.up) up = b.up; if ('waiting' in b) waiting = b.waiting; drawBook(); },
     count: n => { visits = n; document.querySelectorAll('.count').forEach(e => { e.textContent = soFar(); }); },
   })).catch(() => { /* the site works fine without it */ }), 1500);
   seat = roll; roll();
@@ -1314,7 +1352,7 @@ dialog div { display: flex; justify-content: space-between; align-items: end; ga
     if (e.matches('.obj')) { const o = objs.find(x => x.el === e); return e.querySelector('.hello') ? 'Hello.scene' : tidyName(o?.name || 'Thing') + '.png'; }
     if (e.matches('.card')) return tidyName(e.querySelector('h2').textContent) + '.scene';
     if (e.matches('.play-area')) return tidyName($('game').querySelector('h1').textContent) + '.scene';
-    if (e.matches('.intro')) return 'About_me.txt'; if (e.matches('.snap')) return 'Me.png'; if (e.matches('.facts')) return 'Info.json'; if (e.matches('.sign')) return 'Message.txt';
+    if (e.matches('.intro')) return 'About_me.txt'; if (e.matches('.snap')) return 'Me.png'; if (e.matches('.facts')) return 'Info.json'; if (e.matches('.sign')) return e.id === 'mail' ? 'Message.txt' : 'Guestbook.txt';
     if (e.matches('.piece')) return tidyName(pic.alt.replace(/^The /, '')).slice(0, 30) + (e.matches('.post') ? '.eml' : '.psd');
     if (e.matches('.dogs')) return 'Yuki_and_Kumo.gif'; if (e.matches('#wall button')) return tidyName(e.querySelector('b').textContent) + '.png'; if (e.matches('.photo')) return tidyName(pic.alt.split(',')[0]) + '.png';
     if (e.matches('.shots img')) return `Screenshot_${[...e.parentElement.children].indexOf(e) + 1}.png`; if (e.matches('.trio')) return 'Cards.png';

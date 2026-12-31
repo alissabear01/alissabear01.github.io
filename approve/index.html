@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Guestbook notes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+body { margin: 0; font: 400 17px/1.45 Fredoka, sans-serif; color: #453b52; background: #fff; }
+main { max-width: 620px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { font-size: 2.2rem; line-height: 1.1; margin: 0 0 6px; } h2 { font-size: 1.35rem; margin: 40px 0 14px; } p { margin: 0; }
+button { font: inherit; font-weight: 500; color: inherit; border: 0; border-radius: 99px; background: #e6dcff; padding: 11px 22px; min-height: 46px; cursor: pointer; }
+button:hover { filter: brightness(.97); } button:focus-visible { outline: 3px solid #8d6fe0; outline-offset: 2px; } button[disabled] { opacity: .5; }
+.yes { background: #d3f2de; } .top { display: flex; gap: 14px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
+.note { background: #ffefb0; border-radius: 24px; padding: 20px 22px; margin-bottom: 14px; overflow-wrap: anywhere; } #up .note { background: #ffdce4; }
+.note p { font-size: 1.15rem; } .note small { display: block; margin: 6px 0 14px; color: #5f546f; font-size: 15px; } .row { display: flex; gap: 10px; flex-wrap: wrap; } .note button { background: #fff; } .note .yes { background: #bfeccf; }
+.none { color: #75698a; } [hidden] { display: none !important; }
+</style></head><body><main>
+<h1>Guestbook notes</h1><p>Read the new notes here and pick which ones go up.</p>
+<div class="top"><button id="in">Sign in with Google</button><button id="out" hidden>Sign out</button><span id="msg" role="status"></span></div>
+<div id="desk" hidden><h2>Waiting for you</h2><div id="waiting"></div><h2>On your site</h2><div id="up"></div></div>
+</main><script type="module" src="approve.js"></script></body></html>
